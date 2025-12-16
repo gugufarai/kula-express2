@@ -1,0 +1,118 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Header from '@/components/layout/Header';
+import AddressSelector from '@/components/checkout/AddressSelector';
+import PaymentSelector from '@/components/checkout/PaymentSelector';
+import CartSummary from '@/components/cart/CartSummary';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { useCart } from '@/contexts/CartContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { useCreateOrder } from '@/hooks/useOrders';
+import { Address } from '@/hooks/useAddresses';
+import { toast } from 'sonner';
+import { ArrowLeft, Loader2 } from 'lucide-react';
+import type { Database } from '@/integrations/supabase/types';
+
+type PaymentMethod = Database['public']['Enums']['payment_method'];
+
+const CheckoutPage = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { items, storeId, subtotal, clearCart } = useCart();
+  const createOrder = useCreateOrder();
+  const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [notes, setNotes] = useState('');
+  const deliveryFee = 500;
+
+  if (!user) {
+    navigate('/auth');
+    return null;
+  }
+
+  if (items.length === 0) {
+    navigate('/cart');
+    return null;
+  }
+
+  const handleSubmit = async () => {
+    if (!selectedAddress) {
+      toast.error('Selecione um endereço de entrega');
+      return;
+    }
+    if (!storeId) return;
+
+    try {
+      const order = await createOrder.mutateAsync({
+        order: {
+          customer_id: user.id,
+          store_id: storeId,
+          status: 'pending',
+          subtotal,
+          delivery_fee: deliveryFee,
+          total: subtotal + deliveryFee,
+          delivery_address: selectedAddress.address,
+          delivery_latitude: selectedAddress.latitude,
+          delivery_longitude: selectedAddress.longitude,
+          payment_method: paymentMethod,
+          payment_status: 'pending',
+          notes: notes || null,
+        },
+        items: items.map((item) => ({
+          product_id: item.productId,
+          product_name: item.name,
+          product_price: item.price,
+          quantity: item.quantity,
+          subtotal: item.price * item.quantity,
+          notes: null,
+        })),
+      });
+
+      clearCart();
+      toast.success('Pedido realizado com sucesso!');
+      navigate(`/order/${order.id}`);
+    } catch (error) {
+      toast.error('Erro ao criar pedido');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        <div className="flex items-center gap-4 mb-6">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-2xl font-bold">Checkout</h1>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-6">
+            <div className="bg-card rounded-xl p-6">
+              <h2 className="font-semibold mb-4">Endereço de entrega</h2>
+              <AddressSelector selectedAddress={selectedAddress} onSelect={setSelectedAddress} />
+            </div>
+            <div className="bg-card rounded-xl p-6">
+              <h2 className="font-semibold mb-4">Forma de pagamento</h2>
+              <PaymentSelector selectedMethod={paymentMethod} onSelect={setPaymentMethod} />
+            </div>
+            <div className="bg-card rounded-xl p-6">
+              <h2 className="font-semibold mb-4">Observações</h2>
+              <Textarea placeholder="Ex: Sem cebola, apartamento 5B..." value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </div>
+          </div>
+          <div className="space-y-4">
+            <CartSummary deliveryFee={deliveryFee} />
+            <Button onClick={handleSubmit} disabled={createOrder.isPending || !selectedAddress} className="w-full h-12">
+              {createOrder.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Confirmar pedido'}
+            </Button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default CheckoutPage;
