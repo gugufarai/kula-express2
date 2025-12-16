@@ -181,11 +181,12 @@ export function useUpdateDeliveryStatus() {
 
 export function useUpdateDriverLocation() {
   return useMutation({
-    mutationFn: async ({ lat, lng }: { lat: number; lng: number }) => {
+    mutationFn: async ({ lat, lng, deliveryId }: { lat: number; lng: number; deliveryId?: string }) => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Not authenticated');
 
-      const { error } = await supabase
+      // Update driver's current location
+      const { error: driverError } = await supabase
         .from('drivers')
         .update({
           current_latitude: lat,
@@ -193,7 +194,18 @@ export function useUpdateDriverLocation() {
         })
         .eq('user_id', user.id);
 
-      if (error) throw error;
+      if (driverError) throw driverError;
+
+      // Also update delivery location for tracking history
+      if (deliveryId) {
+        await supabase
+          .from('deliveries')
+          .update({
+            driver_latitude: lat,
+            driver_longitude: lng,
+          })
+          .eq('id', deliveryId);
+      }
     },
   });
 }

@@ -21,10 +21,14 @@ const ActiveDelivery = () => {
   const updateDriverLocation = useUpdateDriverLocation();
   const { latitude, longitude } = useGeolocation(true);
 
-  // Update driver location
+  // Update driver location (both in drivers table and deliveries table)
   React.useEffect(() => {
     if (latitude && longitude && delivery) {
-      updateDriverLocation.mutate({ lat: latitude, lng: longitude });
+      updateDriverLocation.mutate({ 
+        lat: latitude, 
+        lng: longitude, 
+        deliveryId: delivery.id 
+      });
     }
   }, [latitude, longitude, delivery]);
 
