@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import Header from '@/components/layout/Header';
+import StoreLayout from '@/components/layout/StoreLayout';
 import StatsCard from '@/components/dashboard/StatsCard';
 import OrderCard from '@/components/orders/OrderCard';
 import { useMyStore } from '@/hooks/useStores';
@@ -16,27 +16,25 @@ const StoreDashboard = () => {
 
   if (storeLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
+      <StoreLayout>
         <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
           <Skeleton className="h-32 w-full" />
           <div className="grid md:grid-cols-4 gap-4">{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-24" />)}</div>
         </div>
-      </div>
+      </StoreLayout>
     );
   }
 
   if (!store) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
+      <StoreLayout>
         <div className="max-w-2xl mx-auto px-4 py-16 text-center">
           <Store className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
           <h1 className="text-2xl font-bold mb-2">Você ainda não tem uma loja</h1>
           <p className="text-muted-foreground mb-6">Crie sua loja e comece a vender</p>
           <Button asChild><Link to="/store/register"><Plus className="mr-2 h-4 w-4" />Criar Loja</Link></Button>
         </div>
-      </div>
+      </StoreLayout>
     );
   }
 
@@ -47,9 +45,8 @@ const StoreDashboard = () => {
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(value);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="max-w-7xl mx-auto px-4 py-8">
+    <StoreLayout>
+      <div className="max-w-7xl mx-auto px-4 py-8">
         {/* Store Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div className="flex items-center gap-4">
@@ -92,10 +89,10 @@ const StoreDashboard = () => {
             <div className="space-y-4">{orders.slice(0, 5).map((order) => <OrderCard key={order.id} order={order} />)}</div>
           ) : (
             <p className="text-center text-muted-foreground py-8">Nenhum pedido ainda</p>
-          )}
+        )}
         </div>
-      </main>
-    </div>
+      </div>
+    </StoreLayout>
   );
 };
 

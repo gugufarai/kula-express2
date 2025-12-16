@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import Header from '@/components/layout/Header';
+import DriverLayout from '@/components/layout/DriverLayout';
 import StatsCard from '@/components/dashboard/StatsCard';
 import { useMyDriver, useAvailableDeliveries, useActiveDelivery, useUpdateDriverAvailability, useAcceptDelivery } from '@/hooks/useDeliveries';
 import { Button } from '@/components/ui/button';
@@ -41,34 +41,31 @@ const DriverDashboard = () => {
 
   if (driverLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
+      <DriverLayout>
         <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
           <Skeleton className="h-32" />
           <div className="grid grid-cols-3 gap-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}</div>
         </div>
-      </div>
+      </DriverLayout>
     );
   }
 
   if (!driver) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
+      <DriverLayout>
         <div className="max-w-md mx-auto px-4 py-16 text-center">
           <Bike className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
           <h1 className="text-2xl font-bold mb-2">Torne-se um Entregador</h1>
           <p className="text-muted-foreground mb-6">Cadastre-se e comece a ganhar dinheiro</p>
           <Button asChild><Link to="/driver/register">Cadastrar Agora</Link></Button>
         </div>
-      </div>
+      </DriverLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="max-w-4xl mx-auto px-4 py-8">
+    <DriverLayout>
+      <div className="max-w-4xl mx-auto px-4 py-4">
         {/* Driver Header */}
         <div className="bg-card rounded-xl p-6 mb-6">
           <div className="flex items-center justify-between">
@@ -168,8 +165,8 @@ const DriverDashboard = () => {
             </CardContent>
           </Card>
         )}
-      </main>
-    </div>
+      </div>
+    </DriverLayout>
   );
 };
 

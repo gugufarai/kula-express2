@@ -1,5 +1,5 @@
 import React from 'react';
-import Header from '@/components/layout/Header';
+import DriverLayout from '@/components/layout/DriverLayout';
 import OrderCard from '@/components/orders/OrderCard';
 import { useDriverOrders } from '@/hooks/useOrders';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,9 +14,8 @@ const DriverHistory = () => {
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(value);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="max-w-4xl mx-auto px-4 py-8">
+    <DriverLayout>
+      <div className="max-w-4xl mx-auto px-4 py-4">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold">Histórico de Entregas</h1>
           <div className="text-right">
@@ -40,8 +39,8 @@ const DriverHistory = () => {
             <p className="text-muted-foreground">Suas entregas concluídas aparecerão aqui</p>
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </DriverLayout>
   );
 };
 

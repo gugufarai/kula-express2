@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Header from '@/components/layout/Header';
+import StoreLayout from '@/components/layout/StoreLayout';
 import OrderStatus from '@/components/orders/OrderStatus';
 import { useStoreOrders, useUpdateOrderStatus } from '@/hooks/useOrders';
 import { Button } from '@/components/ui/button';
@@ -100,9 +100,8 @@ const StoreOrders = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="max-w-4xl mx-auto px-4 py-8">
+    <StoreLayout>
+      <div className="max-w-4xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-6">Gerenciar Pedidos</h1>
 
         {isLoading ? (
@@ -128,8 +127,8 @@ const StoreOrders = () => {
             </TabsContent>
           </Tabs>
         )}
-      </main>
-    </div>
+      </div>
+    </StoreLayout>
   );
 };
 

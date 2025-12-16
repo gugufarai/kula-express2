@@ -1,6 +1,6 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import Header from '@/components/layout/Header';
+import DriverLayout from '@/components/layout/DriverLayout';
 import DeliveryMap from '@/components/maps/DeliveryMap';
 import { useActiveDelivery, useUpdateDeliveryStatus, useUpdateDriverLocation } from '@/hooks/useDeliveries';
 import { useUpdateOrderStatus } from '@/hooks/useOrders';
@@ -51,26 +51,24 @@ const ActiveDelivery = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
+      <DriverLayout>
         <div className="max-w-2xl mx-auto px-4 py-8">
           <Skeleton className="h-64 mb-4" />
           <Skeleton className="h-48" />
         </div>
-      </div>
+      </DriverLayout>
     );
   }
 
   if (!delivery) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
+      <DriverLayout>
         <div className="max-w-2xl mx-auto px-4 py-16 text-center">
           <Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
           <h1 className="text-xl font-bold mb-2">Nenhuma entrega ativa</h1>
           <Button onClick={() => navigate('/driver/dashboard')}>Voltar ao Dashboard</Button>
         </div>
-      </div>
+      </DriverLayout>
     );
   }
 
@@ -87,9 +85,8 @@ const ActiveDelivery = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="max-w-2xl mx-auto px-4 py-4">
+    <DriverLayout>
+      <div className="max-w-2xl mx-auto px-4 py-4">
         {/* Map */}
         <DeliveryMap storeLocation={storeLocation} customerLocation={customerLocation} driverLocation={driverLocation} storeName={store?.name} className="h-72 mb-4" />
 
@@ -173,8 +170,8 @@ const ActiveDelivery = () => {
             <CheckCircle className="h-5 w-5 mr-2" />Confirmar Entrega
           </Button>
         )}
-      </main>
-    </div>
+      </div>
+    </DriverLayout>
   );
 };
 
