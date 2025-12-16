@@ -9,6 +9,13 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
+// Customer pages
+import StorePage from "./pages/customer/Store";
+import CartPage from "./pages/customer/Cart";
+import CheckoutPage from "./pages/customer/Checkout";
+import OrdersPage from "./pages/customer/Orders";
+import OrderTrackingPage from "./pages/customer/OrderTracking";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -22,7 +29,14 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              
+              {/* Customer routes */}
+              <Route path="/store/:id" element={<StorePage />} />
+              <Route path="/cart" element={<CartPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/orders" element={<OrdersPage />} />
+              <Route path="/order/:id" element={<OrderTrackingPage />} />
+              
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
