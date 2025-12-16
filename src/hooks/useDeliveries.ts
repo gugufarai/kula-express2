@@ -119,11 +119,12 @@ export function useAcceptDelivery() {
 
       if (!driver) throw new Error('Driver not found');
 
-      // Update order with driver
+      // Update order with driver - status goes to 'picked_up' when driver accepts
       const { error: orderError } = await supabase
         .from('orders')
-        .update({ driver_id: driver.id, status: 'delivering' })
-        .eq('id', orderId);
+        .update({ driver_id: driver.id, status: 'picked_up' })
+        .eq('id', orderId)
+        .eq('status', 'ready'); // Only accept orders that are ready
 
       if (orderError) throw orderError;
 
