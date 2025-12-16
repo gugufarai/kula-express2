@@ -28,6 +28,7 @@ import StoreSettings from "./pages/store/Settings";
 import DriverRegister from "./pages/driver/Register";
 import DriverDashboard from "./pages/driver/Dashboard";
 import ActiveDelivery from "./pages/driver/ActiveDelivery";
+import DriverMap from "./pages/driver/Map";
 import DriverHistory from "./pages/driver/History";
 
 // Admin pages
@@ -69,6 +70,7 @@ const App = () => (
               {/* Driver routes */}
               <Route path="/driver/register" element={<DriverRegister />} />
               <Route path="/driver/dashboard" element={<DriverDashboard />} />
+              <Route path="/driver/map" element={<DriverMap />} />
               <Route path="/driver/delivery/:id" element={<ActiveDelivery />} />
               <Route path="/driver/history" element={<DriverHistory />} />
               
