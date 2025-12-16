@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Header from '@/components/layout/Header';
+import StoreLayout from '@/components/layout/StoreLayout';
 import LocationPicker from '@/components/maps/LocationPicker';
 import { useMyStore } from '@/hooks/useStores';
 import { supabase } from '@/integrations/supabase/client';
@@ -41,13 +41,12 @@ const StoreSettings = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
+      <StoreLayout>
         <div className="max-w-2xl mx-auto px-4 py-8 space-y-4">
           <Skeleton className="h-12 w-48" />
           <Skeleton className="h-64" />
         </div>
-      </div>
+      </StoreLayout>
     );
   }
 
@@ -92,9 +91,8 @@ const StoreSettings = () => {
   if (!form) return null;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="max-w-2xl mx-auto px-4 py-8">
+    <StoreLayout>
+      <div className="max-w-2xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-bold mb-6">Configurações da Loja</h1>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -159,8 +157,8 @@ const StoreSettings = () => {
             {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Salvar Configurações'}
           </Button>
         </form>
-      </main>
-    </div>
+      </div>
+    </StoreLayout>
   );
 };
 

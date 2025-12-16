@@ -1,6 +1,6 @@
 import mapboxgl from 'mapbox-gl';
 
-const MAPBOX_TOKEN = 'pk.eyJ1Ijoia3VsYWV4cHJlc3MiLCJhIjoiY200aWpxMWF5MDFhejJrcTY2NWFyZnA5cyJ9.placeholder';
+const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || 'pk.eyJ1Ijoia3VsYWV4cHJlc3MiLCJhIjoiY200aWpxMWF5MDFhejJrcTY2NWFyZnA5cyJ9.placeholder';
 
 export const initializeMapbox = (token?: string) => {
   mapboxgl.accessToken = token || MAPBOX_TOKEN;

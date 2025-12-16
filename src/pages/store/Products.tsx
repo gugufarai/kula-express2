@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Header from '@/components/layout/Header';
+import StoreLayout from '@/components/layout/StoreLayout';
 import { useStoreProducts, useCreateProduct, useUpdateProduct, useDeleteProduct } from '@/hooks/useProducts';
 import { useMyStore } from '@/hooks/useStores';
 import { Button } from '@/components/ui/button';
@@ -90,9 +90,8 @@ const StoreProducts = () => {
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(value);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="max-w-4xl mx-auto px-4 py-8">
+    <StoreLayout>
+      <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold">Produtos</h1>
           <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) resetForm(); }}>
@@ -174,8 +173,8 @@ const StoreProducts = () => {
             <p className="text-muted-foreground mb-4">Adicione produtos para começar a vender</p>
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </StoreLayout>
   );
 };
 
