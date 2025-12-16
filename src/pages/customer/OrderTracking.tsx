@@ -4,16 +4,21 @@ import Header from '@/components/layout/Header';
 import OrderTimeline from '@/components/orders/OrderTimeline';
 import DeliveryMap from '@/components/maps/DeliveryMap';
 import { useOrder } from '@/hooks/useOrders';
+import { useDriverTracking } from '@/hooks/useDriverTracking';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft, Phone, Store } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { ArrowLeft, Phone, Store, Truck } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 const OrderTrackingPage = () => {
   const { id } = useParams<{ id: string }>();
   const { data: order, isLoading } = useOrder(id!);
+  
+  // Real-time driver tracking
+  const { driverLocation, isTracking } = useDriverTracking(order?.driver_id);
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(value);
 
@@ -43,6 +48,9 @@ const OrderTrackingPage = () => {
 
   const storeLocation = order.stores?.latitude && order.stores?.longitude ? { lat: order.stores.latitude, lng: order.stores.longitude } : undefined;
   const customerLocation = order.delivery_latitude && order.delivery_longitude ? { lat: order.delivery_latitude, lng: order.delivery_longitude } : undefined;
+  
+  // Use real-time driver location if available, otherwise null
+  const currentDriverLocation = driverLocation || null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -80,7 +88,29 @@ const OrderTrackingPage = () => {
             </Card>
           </div>
           <div className="space-y-6">
-            <DeliveryMap storeLocation={storeLocation} customerLocation={customerLocation} storeName={order.stores?.name} className="h-64" />
+            {/* Real-time tracking indicator */}
+            {order.driver_id && (
+              <div className="flex items-center gap-2">
+                <Truck className="h-4 w-4 text-primary" />
+                <span className="text-sm font-medium">
+                  {isTracking ? 'Rastreamento em tempo real ativo' : 'Conectando...'}
+                </span>
+                {isTracking && (
+                  <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
+                    <span className="w-2 h-2 bg-green-500 rounded-full mr-1 animate-pulse" />
+                    Ao vivo
+                  </Badge>
+                )}
+              </div>
+            )}
+            
+            <DeliveryMap 
+              storeLocation={storeLocation} 
+              customerLocation={customerLocation} 
+              driverLocation={currentDriverLocation || undefined}
+              storeName={order.stores?.name} 
+              className="h-64" 
+            />
             <Card>
               <CardHeader><CardTitle>Resumo</CardTitle></CardHeader>
               <CardContent className="space-y-2">

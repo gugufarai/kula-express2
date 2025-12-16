@@ -17,24 +17,46 @@ const DeliveryMap: React.FC<DeliveryMapProps> = ({
   storeName,
   className,
 }) => {
-  const [route, setRoute] = useState<GeoJSON.LineString | undefined>();
+  const [routes, setRoutes] = useState<GeoJSON.LineString[]>([]);
 
   useEffect(() => {
-    const fetchRoute = async () => {
-      if (driverLocation && customerLocation) {
-        const routeData = await getRoute(driverLocation, customerLocation);
-        if (routeData) {
-          setRoute(routeData.route);
+    const fetchRoutes = async () => {
+      const newRoutes: GeoJSON.LineString[] = [];
+
+      // If driver exists, calculate route from driver
+      if (driverLocation) {
+        // Route 1: Driver → Store (if not yet picked up)
+        if (storeLocation) {
+          const driverToStore = await getRoute(driverLocation, storeLocation);
+          if (driverToStore) {
+            newRoutes.push(driverToStore.route);
+          }
+        }
+        // Route 2: Store → Customer (or Driver → Customer if picked up)
+        if (customerLocation && storeLocation) {
+          const storeToCustomer = await getRoute(storeLocation, customerLocation);
+          if (storeToCustomer) {
+            newRoutes.push(storeToCustomer.route);
+          }
+        } else if (customerLocation && !storeLocation) {
+          // Direct driver to customer (already picked up)
+          const driverToCustomer = await getRoute(driverLocation, customerLocation);
+          if (driverToCustomer) {
+            newRoutes.push(driverToCustomer.route);
+          }
         }
       } else if (storeLocation && customerLocation) {
-        const routeData = await getRoute(storeLocation, customerLocation);
-        if (routeData) {
-          setRoute(routeData.route);
+        // No driver yet, just show store to customer route
+        const storeToCustomer = await getRoute(storeLocation, customerLocation);
+        if (storeToCustomer) {
+          newRoutes.push(storeToCustomer.route);
         }
       }
+
+      setRoutes(newRoutes);
     };
 
-    fetchRoute();
+    fetchRoutes();
   }, [storeLocation, customerLocation, driverLocation]);
 
   const markers = [];
@@ -69,7 +91,7 @@ const DeliveryMap: React.FC<DeliveryMapProps> = ({
     });
   }
 
-  // Calculate center based on available locations
+  // Calculate center based on available locations (prioritize driver)
   const center: [number, number] | undefined = driverLocation
     ? [driverLocation.lng, driverLocation.lat]
     : storeLocation
@@ -83,7 +105,7 @@ const DeliveryMap: React.FC<DeliveryMapProps> = ({
       center={center}
       zoom={14}
       markers={markers}
-      route={route}
+      routes={routes}
       className={className}
       interactive={true}
     />

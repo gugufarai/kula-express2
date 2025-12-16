@@ -15,6 +15,7 @@ interface MapViewProps {
     popup?: string;
   }>;
   route?: GeoJSON.LineString;
+  routes?: GeoJSON.LineString[];
   className?: string;
   onMapClick?: (lat: number, lng: number) => void;
   interactive?: boolean;
@@ -36,6 +37,7 @@ const MapView: React.FC<MapViewProps> = ({
   zoom = 13,
   markers = [],
   route,
+  routes = [],
   className = '',
   onMapClick,
   interactive = true,
@@ -140,7 +142,7 @@ const MapView: React.FC<MapViewProps> = ({
     });
   }, [markers, isLoading, error]);
 
-  // Update route
+  // Update single route
   useEffect(() => {
     if (!map.current || !route || isLoading || error) return;
 
@@ -184,6 +186,64 @@ const MapView: React.FC<MapViewProps> = ({
       map.current.on('load', addRoute);
     }
   }, [route, isLoading, error]);
+
+  // Update multiple routes (combined into one orange line)
+  useEffect(() => {
+    if (!map.current || routes.length === 0 || isLoading || error) return;
+
+    const addRoutes = () => {
+      // Combine all routes into one LineString
+      const allCoordinates: number[][] = [];
+      routes.forEach((r) => {
+        if (r.coordinates) {
+          allCoordinates.push(...r.coordinates);
+        }
+      });
+
+      const combinedRoute: GeoJSON.LineString = {
+        type: 'LineString',
+        coordinates: allCoordinates,
+      };
+
+      if (map.current?.getSource('combined-route')) {
+        (map.current.getSource('combined-route') as mapboxgl.GeoJSONSource).setData({
+          type: 'Feature',
+          properties: {},
+          geometry: combinedRoute,
+        });
+      } else {
+        map.current?.addSource('combined-route', {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            properties: {},
+            geometry: combinedRoute,
+          },
+        });
+
+        map.current?.addLayer({
+          id: 'combined-route',
+          type: 'line',
+          source: 'combined-route',
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round',
+          },
+          paint: {
+            'line-color': '#FF6B35',
+            'line-width': 5,
+            'line-opacity': 0.9,
+          },
+        });
+      }
+    };
+
+    if (map.current.loaded()) {
+      addRoutes();
+    } else {
+      map.current.on('load', addRoutes);
+    }
+  }, [routes, isLoading, error]);
 
   if (error) {
     return (
