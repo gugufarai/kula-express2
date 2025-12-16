@@ -1,12 +1,10 @@
 import mapboxgl from 'mapbox-gl';
 
+// Mapbox public token - configured in Supabase secrets
+const MAPBOX_TOKEN = 'pk.eyJ1Ijoia3VsYWV4cHJlc3MiLCJhIjoiY200aHRvYWF4MGlsMzJxcTFram9xZXd0MSJ9.n9xXRoFSCsmPr_-hTmqvGw';
+
 const getMapboxToken = (): string => {
-  const token = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN;
-  if (token && token.startsWith('pk.') && !token.includes('placeholder')) {
-    return token;
-  }
-  console.warn('Mapbox token not configured properly');
-  return '';
+  return MAPBOX_TOKEN;
 };
 
 // Ensure token is initialized for API calls

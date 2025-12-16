@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import DriverLayout from '@/components/layout/DriverLayout';
 import DeliveryMap from '@/components/maps/DeliveryMap';
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Phone, MapPin, Navigation, Package, CheckCircle, Radio } from 'lucide-react';
+import { Phone, MapPin, Navigation, Package, CheckCircle, Radio, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
 const LOCATION_UPDATE_INTERVAL = 5000; // Update every 5 seconds
@@ -22,33 +22,30 @@ const ActiveDelivery = () => {
   const updateDeliveryStatus = useUpdateDeliveryStatus();
   const updateOrderStatus = useUpdateOrderStatus();
   const updateDriverLocation = useUpdateDriverLocation();
-  const { latitude, longitude } = useGeolocation(true);
-  const lastUpdateRef = useRef<number>(0);
+  const { latitude, longitude, error: geoError } = useGeolocation(true);
   
   // Enable real-time sync across all panels
   useRealtimeOrders();
 
-  // Continuous location update with interval
+  // Send location immediately on mount
   useEffect(() => {
-    if (!latitude || !longitude || !delivery) return;
-    
-    const now = Date.now();
-    
-    // Only update if enough time has passed since last update
-    if (now - lastUpdateRef.current >= LOCATION_UPDATE_INTERVAL) {
-      console.log('📍 Updating driver location:', { lat: latitude, lng: longitude });
+    if (latitude && longitude && delivery) {
+      console.log('📍 Initial location send:', { lat: latitude, lng: longitude });
       updateDriverLocation.mutate({ 
         lat: latitude, 
         lng: longitude, 
         deliveryId: delivery.id 
       });
-      lastUpdateRef.current = now;
     }
+  }, [delivery?.id]); // Only on delivery change
+
+  // Continuous location update with interval
+  useEffect(() => {
+    if (!delivery) return;
     
-    // Set up interval for continuous updates
     const interval = setInterval(() => {
-      if (latitude && longitude && delivery) {
-        console.log('📍 Interval update driver location:', { lat: latitude, lng: longitude });
+      if (latitude && longitude) {
+        console.log('📍 Interval update:', { lat: latitude, lng: longitude });
         updateDriverLocation.mutate({ 
           lat: latitude, 
           lng: longitude, 
@@ -121,14 +118,32 @@ const ActiveDelivery = () => {
       <div className="max-w-2xl mx-auto px-4 py-4">
         {/* Real-time status indicator */}
         <div className="flex items-center justify-end mb-2">
-          <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
-            <Radio className="w-3 h-3 mr-1 animate-pulse" />
-            Localização ao vivo
-          </Badge>
+          {geoError ? (
+            <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30">
+              <AlertTriangle className="w-3 h-3 mr-1" />
+              GPS indisponível
+            </Badge>
+          ) : latitude && longitude ? (
+            <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
+              <Radio className="w-3 h-3 mr-1 animate-pulse" />
+              Localização ao vivo
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="bg-muted text-muted-foreground">
+              Obtendo localização...
+            </Badge>
+          )}
         </div>
         
-        {/* Map */}
-        <DeliveryMap storeLocation={storeLocation} customerLocation={customerLocation} driverLocation={driverLocation} storeName={store?.name} className="h-72 mb-4" />
+        {/* Map with conditional routes */}
+        <DeliveryMap 
+          storeLocation={storeLocation} 
+          customerLocation={customerLocation} 
+          driverLocation={driverLocation} 
+          storeName={store?.name} 
+          deliveryStatus={delivery.status as 'assigned' | 'picked_up' | 'delivering' | 'delivered'}
+          className="h-72 mb-4" 
+        />
 
         {/* Status */}
         <div className="flex items-center justify-center gap-2 mb-4">
