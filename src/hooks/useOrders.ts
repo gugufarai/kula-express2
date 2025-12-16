@@ -40,7 +40,7 @@ export interface OrderItem {
 
 export interface OrderWithItems extends Order {
   order_items: OrderItem[];
-  stores?: { name: string; logo_url: string | null; phone: string | null };
+  stores?: { name: string; logo_url: string | null; phone: string | null; latitude?: number | null; longitude?: number | null; address?: string | null };
   profiles?: { full_name: string | null; phone: string | null };
 }
 
