@@ -15,6 +15,20 @@ import CartPage from "./pages/customer/Cart";
 import CheckoutPage from "./pages/customer/Checkout";
 import OrdersPage from "./pages/customer/Orders";
 import OrderTrackingPage from "./pages/customer/OrderTracking";
+import ProfilePage from "./pages/customer/Profile";
+
+// Store pages
+import StoreRegister from "./pages/store/Register";
+import StoreDashboard from "./pages/store/Dashboard";
+import StoreOrders from "./pages/store/Orders";
+import StoreProducts from "./pages/store/Products";
+import StoreSettings from "./pages/store/Settings";
+
+// Driver pages
+import DriverRegister from "./pages/driver/Register";
+import DriverDashboard from "./pages/driver/Dashboard";
+import ActiveDelivery from "./pages/driver/ActiveDelivery";
+import DriverHistory from "./pages/driver/History";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +50,20 @@ const App = () => (
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/orders" element={<OrdersPage />} />
               <Route path="/order/:id" element={<OrderTrackingPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              
+              {/* Store routes */}
+              <Route path="/store/register" element={<StoreRegister />} />
+              <Route path="/store/dashboard" element={<StoreDashboard />} />
+              <Route path="/store/orders" element={<StoreOrders />} />
+              <Route path="/store/products" element={<StoreProducts />} />
+              <Route path="/store/settings" element={<StoreSettings />} />
+              
+              {/* Driver routes */}
+              <Route path="/driver/register" element={<DriverRegister />} />
+              <Route path="/driver/dashboard" element={<DriverDashboard />} />
+              <Route path="/driver/delivery/:id" element={<ActiveDelivery />} />
+              <Route path="/driver/history" element={<DriverHistory />} />
               
               <Route path="*" element={<NotFound />} />
             </Routes>
