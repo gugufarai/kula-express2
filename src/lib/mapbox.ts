@@ -1,9 +1,19 @@
 import mapboxgl from 'mapbox-gl';
 
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || 'pk.eyJ1Ijoia3VsYWV4cHJlc3MiLCJhIjoiY200aWpxMWF5MDFhejJrcTY2NWFyZnA5cyJ9.placeholder';
+const getMapboxToken = (): string => {
+  const token = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN;
+  if (token && token.startsWith('pk.') && !token.includes('placeholder')) {
+    return token;
+  }
+  console.warn('Mapbox token not configured properly');
+  return '';
+};
 
 export const initializeMapbox = (token?: string) => {
-  mapboxgl.accessToken = token || MAPBOX_TOKEN;
+  const finalToken = token || getMapboxToken();
+  if (finalToken) {
+    mapboxgl.accessToken = finalToken;
+  }
 };
 
 export const geocode = async (address: string): Promise<{ lat: number; lng: number } | null> => {

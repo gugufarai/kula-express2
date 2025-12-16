@@ -1,6 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
+import { Loader2, MapPin, AlertCircle } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface MapViewProps {
   center?: [number, number];
@@ -20,7 +22,14 @@ interface MapViewProps {
 
 // Luanda, Angola as default center
 const DEFAULT_CENTER: [number, number] = [13.2343, -8.8383];
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN || 'pk.eyJ1Ijoia3VsYWV4cHJlc3MiLCJhIjoiY200aWpxMWF5MDFhejJrcTY2NWFyZnA5cyJ9.placeholder';
+
+const getMapboxToken = (): string | null => {
+  const token = import.meta.env.VITE_MAPBOX_PUBLIC_TOKEN;
+  if (token && token.startsWith('pk.') && !token.includes('placeholder')) {
+    return token;
+  }
+  return null;
+};
 
 const MapView: React.FC<MapViewProps> = ({
   center = DEFAULT_CENTER,
@@ -34,26 +43,52 @@ const MapView: React.FC<MapViewProps> = ({
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!mapContainer.current) return;
 
-    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const token = getMapboxToken();
+    
+    if (!token) {
+      setError('Token do Mapbox não configurado');
+      setIsLoading(false);
+      return;
+    }
 
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/streets-v12',
-      center: center,
-      zoom: zoom,
-      interactive: interactive,
-    });
+    mapboxgl.accessToken = token;
 
-    map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
-
-    if (onMapClick) {
-      map.current.on('click', (e) => {
-        onMapClick(e.lngLat.lat, e.lngLat.lng);
+    try {
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: 'mapbox://styles/mapbox/streets-v12',
+        center: center,
+        zoom: zoom,
+        interactive: interactive,
       });
+
+      map.current.on('load', () => {
+        setIsLoading(false);
+      });
+
+      map.current.on('error', (e) => {
+        console.error('Mapbox error:', e);
+        setError('Erro ao carregar o mapa');
+        setIsLoading(false);
+      });
+
+      map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+      if (onMapClick) {
+        map.current.on('click', (e) => {
+          onMapClick(e.lngLat.lat, e.lngLat.lng);
+        });
+      }
+    } catch (err) {
+      console.error('Failed to initialize map:', err);
+      setError('Erro ao inicializar o mapa');
+      setIsLoading(false);
     }
 
     return () => {
@@ -63,10 +98,10 @@ const MapView: React.FC<MapViewProps> = ({
 
   // Update center
   useEffect(() => {
-    if (map.current) {
+    if (map.current && !isLoading && !error) {
       map.current.flyTo({ center, zoom });
     }
-  }, [center, zoom]);
+  }, [center, zoom, isLoading, error]);
 
   // Update markers
   useEffect(() => {
@@ -74,11 +109,11 @@ const MapView: React.FC<MapViewProps> = ({
     markersRef.current.forEach((marker) => marker.remove());
     markersRef.current = [];
 
-    if (!map.current) return;
+    if (!map.current || isLoading || error) return;
 
     markers.forEach((markerData) => {
       const el = document.createElement('div');
-      el.className = 'w-8 h-8 rounded-full flex items-center justify-center shadow-lg';
+      el.className = 'w-8 h-8 rounded-full flex items-center justify-center shadow-lg cursor-pointer';
       el.style.backgroundColor = markerData.color || '#FF6B35';
       el.innerHTML = `
         <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -90,17 +125,17 @@ const MapView: React.FC<MapViewProps> = ({
         .setLngLat([markerData.lng, markerData.lat]);
 
       if (markerData.popup) {
-        marker.setPopup(new mapboxgl.Popup().setHTML(markerData.popup));
+        marker.setPopup(new mapboxgl.Popup({ offset: 25 }).setHTML(markerData.popup));
       }
 
       marker.addTo(map.current!);
       markersRef.current.push(marker);
     });
-  }, [markers]);
+  }, [markers, isLoading, error]);
 
   // Update route
   useEffect(() => {
-    if (!map.current || !route) return;
+    if (!map.current || !route || isLoading || error) return;
 
     const addRoute = () => {
       if (map.current?.getSource('route')) {
@@ -141,13 +176,30 @@ const MapView: React.FC<MapViewProps> = ({
     } else {
       map.current.on('load', addRoute);
     }
-  }, [route]);
+  }, [route, isLoading, error]);
+
+  if (error) {
+    return (
+      <div className={`w-full h-64 rounded-xl overflow-hidden bg-muted flex flex-col items-center justify-center gap-3 ${className}`}>
+        <AlertCircle className="h-8 w-8 text-muted-foreground" />
+        <p className="text-sm text-muted-foreground text-center px-4">{error}</p>
+      </div>
+    );
+  }
 
   return (
-    <div
-      ref={mapContainer}
-      className={`w-full h-64 rounded-xl overflow-hidden ${className}`}
-    />
+    <div className={`relative w-full h-64 rounded-xl overflow-hidden ${className}`}>
+      {isLoading && (
+        <div className="absolute inset-0 z-10 bg-muted flex flex-col items-center justify-center gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Carregando mapa...</p>
+        </div>
+      )}
+      <div
+        ref={mapContainer}
+        className="w-full h-full"
+      />
+    </div>
   );
 };
 
