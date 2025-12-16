@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/layout/Header';
-import AddressSelector from '@/components/checkout/AddressSelector';
+import AutomaticLocationDisplay from '@/components/checkout/AutomaticLocationDisplay';
 import PaymentSelector from '@/components/checkout/PaymentSelector';
 import CartSummary from '@/components/cart/CartSummary';
 import { Button } from '@/components/ui/button';
@@ -9,22 +9,31 @@ import { Textarea } from '@/components/ui/textarea';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCreateOrder } from '@/hooks/useOrders';
-import { Address } from '@/hooks/useAddresses';
 import { toast } from 'sonner';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type PaymentMethod = Database['public']['Enums']['payment_method'];
 
+interface DetectedLocation {
+  latitude: number;
+  longitude: number;
+  address: string;
+}
+
 const CheckoutPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { items, storeId, subtotal, clearCart } = useCart();
   const createOrder = useCreateOrder();
-  const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
+  const [detectedLocation, setDetectedLocation] = useState<DetectedLocation | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [notes, setNotes] = useState('');
   const deliveryFee = 500;
+
+  const handleLocationDetected = useCallback((location: DetectedLocation) => {
+    setDetectedLocation(location);
+  }, []);
 
   if (!user) {
     navigate('/auth');
@@ -37,8 +46,8 @@ const CheckoutPage = () => {
   }
 
   const handleSubmit = async () => {
-    if (!selectedAddress) {
-      toast.error('Selecione um endereço de entrega');
+    if (!detectedLocation) {
+      toast.error('Aguarde a detecção da localização');
       return;
     }
     if (!storeId) return;
@@ -52,9 +61,9 @@ const CheckoutPage = () => {
           subtotal,
           delivery_fee: deliveryFee,
           total: subtotal + deliveryFee,
-          delivery_address: selectedAddress.address,
-          delivery_latitude: selectedAddress.latitude,
-          delivery_longitude: selectedAddress.longitude,
+          delivery_address: detectedLocation.address,
+          delivery_latitude: detectedLocation.latitude,
+          delivery_longitude: detectedLocation.longitude,
           payment_method: paymentMethod,
           payment_status: 'pending',
           notes: notes || null,
@@ -92,7 +101,7 @@ const CheckoutPage = () => {
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-card rounded-xl p-6">
               <h2 className="font-semibold mb-4">Endereço de entrega</h2>
-              <AddressSelector selectedAddress={selectedAddress} onSelect={setSelectedAddress} />
+              <AutomaticLocationDisplay onLocationDetected={handleLocationDetected} />
             </div>
             <div className="bg-card rounded-xl p-6">
               <h2 className="font-semibold mb-4">Forma de pagamento</h2>
@@ -105,7 +114,7 @@ const CheckoutPage = () => {
           </div>
           <div className="space-y-4">
             <CartSummary deliveryFee={deliveryFee} />
-            <Button onClick={handleSubmit} disabled={createOrder.isPending || !selectedAddress} className="w-full h-12">
+            <Button onClick={handleSubmit} disabled={createOrder.isPending || !detectedLocation} className="w-full h-12">
               {createOrder.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Confirmar pedido'}
             </Button>
           </div>
