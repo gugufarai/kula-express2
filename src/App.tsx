@@ -30,6 +30,13 @@ import DriverDashboard from "./pages/driver/Dashboard";
 import ActiveDelivery from "./pages/driver/ActiveDelivery";
 import DriverHistory from "./pages/driver/History";
 
+// Admin pages
+import AdminDashboard from "./pages/admin/Dashboard";
+import AdminDrivers from "./pages/admin/Drivers";
+import AdminStores from "./pages/admin/Stores";
+import AdminOrders from "./pages/admin/Orders";
+import AdminUsers from "./pages/admin/Users";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -64,6 +71,13 @@ const App = () => (
               <Route path="/driver/dashboard" element={<DriverDashboard />} />
               <Route path="/driver/delivery/:id" element={<ActiveDelivery />} />
               <Route path="/driver/history" element={<DriverHistory />} />
+              
+              {/* Admin routes */}
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/drivers" element={<AdminDrivers />} />
+              <Route path="/admin/stores" element={<AdminStores />} />
+              <Route path="/admin/orders" element={<AdminOrders />} />
+              <Route path="/admin/users" element={<AdminUsers />} />
               
               <Route path="*" element={<NotFound />} />
             </Routes>
