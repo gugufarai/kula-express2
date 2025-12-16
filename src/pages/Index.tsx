@@ -6,13 +6,25 @@ import Header from '@/components/layout/Header';
 import CategoryList from '@/components/home/CategoryList';
 import ProductCard from '@/components/home/ProductCard';
 import StoreCard from '@/components/home/StoreCard';
+import LocationPermissionBanner from '@/components/maps/LocationPermissionBanner';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useGeolocation } from '@/hooks/useGeolocation';
 
 export default function Index() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  
+  const { 
+    latitude, 
+    longitude, 
+    loading: locationLoading, 
+    error: locationError,
+    permissionStatus,
+    requestPermission 
+  } = useGeolocation();
 
   // Fetch featured products
   const { data: products, isLoading: productsLoading } = useQuery({
@@ -69,6 +81,8 @@ export default function Index() {
     },
   });
 
+  const showLocationBanner = !bannerDismissed && permissionStatus !== 'granted';
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -94,14 +108,39 @@ export default function Index() {
                 className="pl-10 bg-background/95 border-0 shadow-lg"
               />
             </div>
-            <Button variant="secondary" size="icon" className="shrink-0">
+            <Button 
+              variant={permissionStatus === 'granted' ? 'default' : 'secondary'} 
+              size="icon" 
+              className="shrink-0"
+              onClick={requestPermission}
+              disabled={locationLoading}
+            >
               <MapPin className="h-4 w-4" />
             </Button>
           </div>
+          
+          {/* Location status */}
+          {permissionStatus === 'granted' && latitude && longitude && (
+            <p className="text-primary-foreground/70 text-xs mt-2 flex items-center gap-1">
+              <MapPin className="h-3 w-3" />
+              Localização ativa • Mostrando lojas perto de você
+            </p>
+          )}
         </div>
       </section>
 
       <main className="container py-6 space-y-8">
+        {/* Location Permission Banner */}
+        {showLocationBanner && (
+          <LocationPermissionBanner
+            onRequestPermission={requestPermission}
+            onDismiss={() => setBannerDismissed(true)}
+            loading={locationLoading}
+            error={locationError}
+            permissionStatus={permissionStatus}
+          />
+        )}
+
         {/* Categories */}
         <section>
           <h2 className="text-lg font-bold mb-4">Categorias</h2>
