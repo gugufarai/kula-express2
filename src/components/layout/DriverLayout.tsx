@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useMyDriver } from '@/hooks/useDeliveries';
-import { Bike, LayoutDashboard, History, LogOut, Menu, X } from 'lucide-react';
+import { Bike, LayoutDashboard, History, LogOut, Menu, X, Map } from 'lucide-react';
 
 interface DriverLayoutProps {
   children: React.ReactNode;
@@ -18,6 +18,7 @@ const DriverLayout: React.FC<DriverLayoutProps> = ({ children }) => {
 
   const navItems = [
     { path: '/driver/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { path: '/driver/map', label: 'Mapa', icon: Map },
     { path: '/driver/history', label: 'Histórico', icon: History },
   ];
 

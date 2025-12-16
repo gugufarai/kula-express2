@@ -52,7 +52,7 @@ const MapView: React.FC<MapViewProps> = ({
     const token = getMapboxToken();
     
     if (!token) {
-      setError('Token do Mapbox não configurado');
+      setError('Token do Mapbox não configurado. Verifique se VITE_MAPBOX_PUBLIC_TOKEN está definido corretamente no arquivo .env');
       setIsLoading(false);
       return;
     }
@@ -72,9 +72,16 @@ const MapView: React.FC<MapViewProps> = ({
         setIsLoading(false);
       });
 
-      map.current.on('error', (e) => {
+      map.current.on('error', (e: mapboxgl.ErrorEvent) => {
         console.error('Mapbox error:', e);
-        setError('Erro ao carregar o mapa');
+        const errorMessage = e.error?.message || '';
+        if (errorMessage.includes('401') || errorMessage.includes('Unauthorized')) {
+          setError('Token Mapbox inválido ou expirado. Verifique seu token em mapbox.com');
+        } else if (errorMessage.includes('403') || errorMessage.includes('Forbidden')) {
+          setError('Acesso negado ao Mapbox. Verifique as permissões do token');
+        } else {
+          setError('Erro ao carregar o mapa. Tente novamente mais tarde');
+        }
         setIsLoading(false);
       });
 
@@ -180,9 +187,20 @@ const MapView: React.FC<MapViewProps> = ({
 
   if (error) {
     return (
-      <div className={`w-full h-64 rounded-xl overflow-hidden bg-muted flex flex-col items-center justify-center gap-3 ${className}`}>
-        <AlertCircle className="h-8 w-8 text-muted-foreground" />
-        <p className="text-sm text-muted-foreground text-center px-4">{error}</p>
+      <div className={`w-full h-64 rounded-xl overflow-hidden bg-muted flex flex-col items-center justify-center gap-4 ${className}`}>
+        <AlertCircle className="h-10 w-10 text-destructive" />
+        <div className="text-center px-4">
+          <p className="text-sm font-medium text-foreground mb-1">Erro no Mapa</p>
+          <p className="text-xs text-muted-foreground">{error}</p>
+        </div>
+        <a 
+          href="https://account.mapbox.com/access-tokens/" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="text-xs text-primary hover:underline"
+        >
+          Verificar token no Mapbox →
+        </a>
       </div>
     );
   }
