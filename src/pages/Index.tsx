@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search, MapPin } from 'lucide-react';
+import { Search, MapPin, Map } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import Header from '@/components/layout/Header';
 import CategoryList from '@/components/home/CategoryList';
 import ProductCard from '@/components/home/ProductCard';
 import StoreCard from '@/components/home/StoreCard';
 import LocationPermissionBanner from '@/components/maps/LocationPermissionBanner';
+import StoresMap from '@/components/maps/StoresMap';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -181,6 +182,23 @@ export default function Index() {
             </div>
           )}
         </section>
+
+        {/* Map Section */}
+        {stores && stores.length > 0 && (
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold flex items-center gap-2">
+                <Map className="h-5 w-5 text-primary" />
+                Lojas no mapa
+              </h2>
+            </div>
+            <StoresMap
+              stores={stores}
+              userLocation={latitude && longitude ? { lat: latitude, lng: longitude } : null}
+              className="h-72 md:h-80"
+            />
+          </section>
+        )}
 
         {/* Stores */}
         <section>
