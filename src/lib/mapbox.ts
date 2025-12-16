@@ -1,0 +1,80 @@
+import mapboxgl from 'mapbox-gl';
+
+const MAPBOX_TOKEN = 'pk.eyJ1Ijoia3VsYWV4cHJlc3MiLCJhIjoiY200aWpxMWF5MDFhejJrcTY2NWFyZnA5cyJ9.placeholder';
+
+export const initializeMapbox = (token?: string) => {
+  mapboxgl.accessToken = token || MAPBOX_TOKEN;
+};
+
+export const geocode = async (address: string): Promise<{ lat: number; lng: number } | null> => {
+  try {
+    const response = await fetch(
+      `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${mapboxgl.accessToken}&country=ao&limit=1`
+    );
+    const data = await response.json();
+    if (data.features && data.features.length > 0) {
+      const [lng, lat] = data.features[0].center;
+      return { lat, lng };
+    }
+    return null;
+  } catch (error) {
+    console.error('Geocoding error:', error);
+    return null;
+  }
+};
+
+export const reverseGeocode = async (lat: number, lng: number): Promise<string | null> => {
+  try {
+    const response = await fetch(
+      `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${mapboxgl.accessToken}&country=ao&limit=1`
+    );
+    const data = await response.json();
+    if (data.features && data.features.length > 0) {
+      return data.features[0].place_name;
+    }
+    return null;
+  } catch (error) {
+    console.error('Reverse geocoding error:', error);
+    return null;
+  }
+};
+
+export const getRoute = async (
+  start: { lat: number; lng: number },
+  end: { lat: number; lng: number }
+): Promise<{ route: GeoJSON.LineString; duration: number; distance: number } | null> => {
+  try {
+    const response = await fetch(
+      `https://api.mapbox.com/directions/v5/mapbox/driving/${start.lng},${start.lat};${end.lng},${end.lat}?geometries=geojson&access_token=${mapboxgl.accessToken}`
+    );
+    const data = await response.json();
+    if (data.routes && data.routes.length > 0) {
+      return {
+        route: data.routes[0].geometry,
+        duration: data.routes[0].duration, // in seconds
+        distance: data.routes[0].distance, // in meters
+      };
+    }
+    return null;
+  } catch (error) {
+    console.error('Route error:', error);
+    return null;
+  }
+};
+
+export const formatDuration = (seconds: number): string => {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return `${hours}h ${remainingMinutes}min`;
+};
+
+export const formatDistance = (meters: number): string => {
+  if (meters < 1000) {
+    return `${Math.round(meters)}m`;
+  }
+  return `${(meters / 1000).toFixed(1)}km`;
+};
