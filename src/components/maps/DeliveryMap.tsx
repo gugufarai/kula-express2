@@ -8,6 +8,8 @@ interface DeliveryMapProps {
   driverLocation?: { lat: number; lng: number };
   storeName?: string;
   className?: string;
+  /** 'assigned' = show driver→store, 'picked_up'/'delivering' = show driver→customer */
+  deliveryStatus?: 'assigned' | 'picked_up' | 'delivering' | 'delivered';
 }
 
 const DeliveryMap: React.FC<DeliveryMapProps> = ({
@@ -16,56 +18,37 @@ const DeliveryMap: React.FC<DeliveryMapProps> = ({
   driverLocation,
   storeName,
   className,
+  deliveryStatus = 'assigned',
 }) => {
   const [routes, setRoutes] = useState<GeoJSON.LineString[]>([]);
 
   useEffect(() => {
-    // Initialize Mapbox token before fetching routes
     initializeMapbox();
     
     const fetchRoutes = async () => {
-      // Validate we have at least some coordinates
-      if (!storeLocation && !customerLocation && !driverLocation) {
-        console.log('No locations available for route calculation');
+      const newRoutes: GeoJSON.LineString[] = [];
+
+      // Validate driver location
+      if (!driverLocation?.lat || !driverLocation?.lng) {
+        console.log('No driver location available for routes');
+        setRoutes([]);
         return;
       }
 
-      const newRoutes: GeoJSON.LineString[] = [];
-
-      // If driver exists, calculate route from driver
-      if (driverLocation && driverLocation.lat && driverLocation.lng) {
-        // Route 1: Driver → Store (if not yet picked up)
-        if (storeLocation && storeLocation.lat && storeLocation.lng) {
+      // CONDITIONAL ROUTING based on delivery status
+      if (deliveryStatus === 'assigned') {
+        // Driver is going to STORE to pick up
+        if (storeLocation?.lat && storeLocation?.lng) {
           console.log('Fetching route: Driver → Store', { from: driverLocation, to: storeLocation });
-          const driverToStore = await getRoute(driverLocation, storeLocation);
-          if (driverToStore) {
-            newRoutes.push(driverToStore.route);
-          }
+          const route = await getRoute(driverLocation, storeLocation);
+          if (route) newRoutes.push(route.route);
         }
-        // Route 2: Store → Customer (or Driver → Customer if picked up)
-        if (customerLocation && customerLocation.lat && customerLocation.lng) {
-          if (storeLocation && storeLocation.lat && storeLocation.lng) {
-            console.log('Fetching route: Store → Customer', { from: storeLocation, to: customerLocation });
-            const storeToCustomer = await getRoute(storeLocation, customerLocation);
-            if (storeToCustomer) {
-              newRoutes.push(storeToCustomer.route);
-            }
-          } else {
-            // Direct driver to customer (already picked up)
-            console.log('Fetching route: Driver → Customer (direct)', { from: driverLocation, to: customerLocation });
-            const driverToCustomer = await getRoute(driverLocation, customerLocation);
-            if (driverToCustomer) {
-              newRoutes.push(driverToCustomer.route);
-            }
-          }
-        }
-      } else if (storeLocation && storeLocation.lat && storeLocation.lng && 
-                 customerLocation && customerLocation.lat && customerLocation.lng) {
-        // No driver yet, just show store to customer route
-        console.log('Fetching route: Store → Customer (no driver)', { from: storeLocation, to: customerLocation });
-        const storeToCustomer = await getRoute(storeLocation, customerLocation);
-        if (storeToCustomer) {
-          newRoutes.push(storeToCustomer.route);
+      } else if (deliveryStatus === 'picked_up' || deliveryStatus === 'delivering') {
+        // Driver has picked up, going to CUSTOMER
+        if (customerLocation?.lat && customerLocation?.lng) {
+          console.log('Fetching route: Driver → Customer', { from: driverLocation, to: customerLocation });
+          const route = await getRoute(driverLocation, customerLocation);
+          if (route) newRoutes.push(route.route);
         }
       }
 
@@ -74,11 +57,20 @@ const DeliveryMap: React.FC<DeliveryMapProps> = ({
     };
 
     fetchRoutes();
-  }, [storeLocation?.lat, storeLocation?.lng, customerLocation?.lat, customerLocation?.lng, driverLocation?.lat, driverLocation?.lng]);
+  }, [
+    driverLocation?.lat, 
+    driverLocation?.lng, 
+    storeLocation?.lat, 
+    storeLocation?.lng, 
+    customerLocation?.lat, 
+    customerLocation?.lng,
+    deliveryStatus
+  ]);
 
   const markers = [];
 
-  if (storeLocation) {
+  // Always show store marker
+  if (storeLocation?.lat && storeLocation?.lng) {
     markers.push({
       id: 'store',
       lat: storeLocation.lat,
@@ -88,7 +80,9 @@ const DeliveryMap: React.FC<DeliveryMapProps> = ({
     });
   }
 
-  if (customerLocation) {
+  // Show customer marker only when relevant (picked_up or delivering)
+  if (customerLocation?.lat && customerLocation?.lng && 
+      (deliveryStatus === 'picked_up' || deliveryStatus === 'delivering' || deliveryStatus === 'delivered')) {
     markers.push({
       id: 'customer',
       lat: customerLocation.lat,
@@ -98,7 +92,8 @@ const DeliveryMap: React.FC<DeliveryMapProps> = ({
     });
   }
 
-  if (driverLocation) {
+  // Always show driver marker
+  if (driverLocation?.lat && driverLocation?.lng) {
     markers.push({
       id: 'driver',
       lat: driverLocation.lat,
@@ -108,14 +103,15 @@ const DeliveryMap: React.FC<DeliveryMapProps> = ({
     });
   }
 
-  // Calculate center based on available locations (prioritize driver)
-  const center: [number, number] | undefined = driverLocation
-    ? [driverLocation.lng, driverLocation.lat]
-    : storeLocation
-    ? [storeLocation.lng, storeLocation.lat]
-    : customerLocation
-    ? [customerLocation.lng, customerLocation.lat]
-    : undefined;
+  // Calculate center based on delivery status
+  let center: [number, number] | undefined;
+  if (driverLocation?.lat && driverLocation?.lng) {
+    center = [driverLocation.lng, driverLocation.lat];
+  } else if (deliveryStatus === 'assigned' && storeLocation?.lat && storeLocation?.lng) {
+    center = [storeLocation.lng, storeLocation.lat];
+  } else if (customerLocation?.lat && customerLocation?.lng) {
+    center = [customerLocation.lng, customerLocation.lat];
+  }
 
   return (
     <MapView

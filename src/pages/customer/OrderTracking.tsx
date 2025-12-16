@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Header from '@/components/layout/Header';
 import OrderTimeline from '@/components/orders/OrderTimeline';
 import DeliveryMap from '@/components/maps/DeliveryMap';
+import DeliveryRatingDialog from '@/components/orders/DeliveryRatingDialog';
 import { useOrder } from '@/hooks/useOrders';
 import { useDriverTracking } from '@/hooks/useDriverTracking';
 import { useRealtimeOrders } from '@/hooks/useRealtimeOrders';
@@ -13,16 +14,38 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Phone, Store, Truck } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { toast } from 'sonner';
 
 const OrderTrackingPage = () => {
   const { id } = useParams<{ id: string }>();
   const { data: order, isLoading } = useOrder(id!);
+  const [showRatingDialog, setShowRatingDialog] = useState(false);
+  const [hasRated, setHasRated] = useState(false);
   
   // Enable real-time sync across all panels
   useRealtimeOrders();
   
   // Real-time driver tracking
   const { driverLocation, isTracking } = useDriverTracking(order?.driver_id);
+
+  // Show rating dialog when order is delivered
+  useEffect(() => {
+    if (order?.status === 'delivered' && !hasRated) {
+      // Small delay to let user see the delivered status first
+      const timer = setTimeout(() => {
+        setShowRatingDialog(true);
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [order?.status, hasRated]);
+
+  const handleRatingSubmit = (rating: number, comment: string) => {
+    // TODO: Save rating to database
+    console.log('Rating submitted:', { rating, comment, orderId: order?.id });
+    setHasRated(true);
+    setShowRatingDialog(false);
+    toast.success('Obrigado pela sua avaliação!');
+  };
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(value);
 
@@ -55,6 +78,13 @@ const OrderTrackingPage = () => {
   
   // Use real-time driver location if available, otherwise null
   const currentDriverLocation = driverLocation || null;
+
+  // Map order status to delivery status for conditional routing
+  const getDeliveryStatus = (): 'assigned' | 'picked_up' | 'delivering' | 'delivered' => {
+    if (order.status === 'delivered') return 'delivered';
+    if (order.status === 'delivering') return 'picked_up'; // Driver picked up, going to customer
+    return 'assigned'; // Driver going to store
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -112,7 +142,8 @@ const OrderTrackingPage = () => {
               storeLocation={storeLocation} 
               customerLocation={customerLocation} 
               driverLocation={currentDriverLocation || undefined}
-              storeName={order.stores?.name} 
+              storeName={order.stores?.name}
+              deliveryStatus={getDeliveryStatus()}
               className="h-64" 
             />
             <Card>
@@ -134,6 +165,17 @@ const OrderTrackingPage = () => {
           </div>
         </div>
       </main>
+
+      {/* Rating Dialog */}
+      <DeliveryRatingDialog
+        isOpen={showRatingDialog}
+        onClose={() => {
+          setShowRatingDialog(false);
+          setHasRated(true);
+        }}
+        onSubmit={handleRatingSubmit}
+        storeName={order.stores?.name}
+      />
     </div>
   );
 };
