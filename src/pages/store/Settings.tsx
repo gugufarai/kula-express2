@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StoreLayout from '@/components/layout/StoreLayout';
 import LocationPicker from '@/components/maps/LocationPicker';
+import ImageUpload from '@/components/ui/image-upload';
 import { useMyStore } from '@/hooks/useStores';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,8 @@ const StoreSettings = () => {
         longitude: store.longitude,
         is_open: store.is_open,
         is_active: store.is_active,
+        logo_url: store.logo_url || '',
+        cover_url: store.cover_url || '',
       });
     }
   }, [store, form]);
@@ -76,6 +79,8 @@ const StoreSettings = () => {
         longitude: form.longitude,
         is_open: form.is_open,
         is_active: form.is_active,
+        logo_url: form.logo_url || null,
+        cover_url: form.cover_url || null,
       }).eq('id', store.id);
 
       if (error) throw error;
@@ -96,6 +101,35 @@ const StoreSettings = () => {
         <h1 className="text-2xl font-bold mb-6">Configurações da Loja</h1>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Images Section */}
+          <div className="bg-card rounded-xl p-6 space-y-4">
+            <h2 className="font-semibold">Imagens</h2>
+            <div>
+              <Label>Capa da Loja</Label>
+              <ImageUpload
+                value={form.cover_url}
+                onChange={(url) => setForm({ ...form, cover_url: url || '' })}
+                bucket="store-images"
+                folder="covers"
+                aspectRatio="banner"
+                placeholder="Carregar capa (1200x400)"
+              />
+            </div>
+            <div>
+              <Label>Logo da Loja</Label>
+              <div className="max-w-[200px]">
+                <ImageUpload
+                  value={form.logo_url}
+                  onChange={(url) => setForm({ ...form, logo_url: url || '' })}
+                  bucket="store-images"
+                  folder="logos"
+                  aspectRatio="square"
+                  placeholder="Carregar logo"
+                />
+              </div>
+            </div>
+          </div>
+
           <div className="bg-card rounded-xl p-6 space-y-4">
             <h2 className="font-semibold">Informações</h2>
             <div>

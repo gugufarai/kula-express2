@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import StoreLayout from '@/components/layout/StoreLayout';
+import ImageUpload from '@/components/ui/image-upload';
 import { useStoreProducts, useCreateProduct, useUpdateProduct, useDeleteProduct } from '@/hooks/useProducts';
 import { useMyStore } from '@/hooks/useStores';
 import { Button } from '@/components/ui/button';
@@ -104,6 +105,17 @@ const StoreProducts = () => {
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
+                  <Label>Imagem do Produto</Label>
+                  <ImageUpload
+                    value={form.image_url}
+                    onChange={(url) => setForm({ ...form, image_url: url || '' })}
+                    bucket="product-images"
+                    aspectRatio="square"
+                    placeholder="Carregar imagem"
+                    className="max-w-[200px]"
+                  />
+                </div>
+                <div>
                   <Label htmlFor="name">Nome *</Label>
                   <Input id="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 </div>
@@ -124,10 +136,6 @@ const StoreProducts = () => {
                 <div>
                   <Label htmlFor="category">Categoria</Label>
                   <Input id="category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Ex: Pizzas, Bebidas" />
-                </div>
-                <div>
-                  <Label htmlFor="image_url">URL da Imagem</Label>
-                  <Input id="image_url" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://..." />
                 </div>
                 <div className="flex items-center justify-between">
                   <Label htmlFor="is_active">Produto ativo</Label>
