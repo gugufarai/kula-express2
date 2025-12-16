@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import DriverLayout from '@/components/layout/DriverLayout';
 import StatsCard from '@/components/dashboard/StatsCard';
 import { useMyDriver, useAvailableDeliveries, useActiveDelivery, useUpdateDriverAvailability, useAcceptDelivery } from '@/hooks/useDeliveries';
+import { useRealtimeOrders } from '@/hooks/useRealtimeOrders';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Bike, Package, DollarSign, Star, MapPin, Clock } from 'lucide-react';
+import { Bike, Package, DollarSign, Star, MapPin, Clock, Radio } from 'lucide-react';
 import { toast } from 'sonner';
 
 const DriverDashboard = () => {
@@ -17,6 +18,9 @@ const DriverDashboard = () => {
   const { data: activeDelivery } = useActiveDelivery();
   const updateAvailability = useUpdateDriverAvailability();
   const acceptDelivery = useAcceptDelivery();
+  
+  // Enable real-time sync across all panels
+  useRealtimeOrders();
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(value);
 
@@ -120,7 +124,13 @@ const DriverDashboard = () => {
         {/* Available Deliveries */}
         {!activeDelivery && driver.is_available && (
           <div>
-            <h2 className="text-lg font-semibold mb-3">Entregas Disponíveis</h2>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-lg font-semibold">Entregas Disponíveis</h2>
+              <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
+                <Radio className="w-3 h-3 mr-1 animate-pulse" />
+                Tempo real
+              </Badge>
+            </div>
             {availableDeliveries && availableDeliveries.length > 0 ? (
               <div className="space-y-4">
                 {availableDeliveries.map((order: any) => (

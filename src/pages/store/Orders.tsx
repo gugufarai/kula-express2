@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import StoreLayout from '@/components/layout/StoreLayout';
 import OrderStatus from '@/components/orders/OrderStatus';
 import { useStoreOrders, useUpdateOrderStatus } from '@/hooks/useOrders';
+import { useRealtimeOrders } from '@/hooks/useRealtimeOrders';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Phone, MapPin, ChevronDown, ChevronUp } from 'lucide-react';
+import { Phone, MapPin, ChevronDown, ChevronUp, Radio } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -24,6 +26,9 @@ const StoreOrders = () => {
   const { data: orders, isLoading } = useStoreOrders();
   const updateStatus = useUpdateOrderStatus();
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  
+  // Enable real-time sync across all panels
+  useRealtimeOrders();
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(value);
 
@@ -102,7 +107,13 @@ const StoreOrders = () => {
   return (
     <StoreLayout>
       <div className="max-w-4xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold mb-6">Gerenciar Pedidos</h1>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold">Gerenciar Pedidos</h1>
+          <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
+            <Radio className="w-3 h-3 mr-1 animate-pulse" />
+            Tempo real
+          </Badge>
+        </div>
 
         {isLoading ? (
           <div className="space-y-4">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-32" />)}</div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import MapView from './MapView';
-import { getRoute } from '@/lib/mapbox';
+import { getRoute, initializeMapbox } from '@/lib/mapbox';
 
 interface DeliveryMapProps {
   storeLocation?: { lat: number; lng: number };
@@ -20,44 +20,61 @@ const DeliveryMap: React.FC<DeliveryMapProps> = ({
   const [routes, setRoutes] = useState<GeoJSON.LineString[]>([]);
 
   useEffect(() => {
+    // Initialize Mapbox token before fetching routes
+    initializeMapbox();
+    
     const fetchRoutes = async () => {
+      // Validate we have at least some coordinates
+      if (!storeLocation && !customerLocation && !driverLocation) {
+        console.log('No locations available for route calculation');
+        return;
+      }
+
       const newRoutes: GeoJSON.LineString[] = [];
 
       // If driver exists, calculate route from driver
-      if (driverLocation) {
+      if (driverLocation && driverLocation.lat && driverLocation.lng) {
         // Route 1: Driver → Store (if not yet picked up)
-        if (storeLocation) {
+        if (storeLocation && storeLocation.lat && storeLocation.lng) {
+          console.log('Fetching route: Driver → Store', { from: driverLocation, to: storeLocation });
           const driverToStore = await getRoute(driverLocation, storeLocation);
           if (driverToStore) {
             newRoutes.push(driverToStore.route);
           }
         }
         // Route 2: Store → Customer (or Driver → Customer if picked up)
-        if (customerLocation && storeLocation) {
-          const storeToCustomer = await getRoute(storeLocation, customerLocation);
-          if (storeToCustomer) {
-            newRoutes.push(storeToCustomer.route);
-          }
-        } else if (customerLocation && !storeLocation) {
-          // Direct driver to customer (already picked up)
-          const driverToCustomer = await getRoute(driverLocation, customerLocation);
-          if (driverToCustomer) {
-            newRoutes.push(driverToCustomer.route);
+        if (customerLocation && customerLocation.lat && customerLocation.lng) {
+          if (storeLocation && storeLocation.lat && storeLocation.lng) {
+            console.log('Fetching route: Store → Customer', { from: storeLocation, to: customerLocation });
+            const storeToCustomer = await getRoute(storeLocation, customerLocation);
+            if (storeToCustomer) {
+              newRoutes.push(storeToCustomer.route);
+            }
+          } else {
+            // Direct driver to customer (already picked up)
+            console.log('Fetching route: Driver → Customer (direct)', { from: driverLocation, to: customerLocation });
+            const driverToCustomer = await getRoute(driverLocation, customerLocation);
+            if (driverToCustomer) {
+              newRoutes.push(driverToCustomer.route);
+            }
           }
         }
-      } else if (storeLocation && customerLocation) {
+      } else if (storeLocation && storeLocation.lat && storeLocation.lng && 
+                 customerLocation && customerLocation.lat && customerLocation.lng) {
         // No driver yet, just show store to customer route
+        console.log('Fetching route: Store → Customer (no driver)', { from: storeLocation, to: customerLocation });
         const storeToCustomer = await getRoute(storeLocation, customerLocation);
         if (storeToCustomer) {
           newRoutes.push(storeToCustomer.route);
         }
       }
 
+      console.log('Routes calculated:', newRoutes.length);
       setRoutes(newRoutes);
     };
 
     fetchRoutes();
-  }, [storeLocation, customerLocation, driverLocation]);
+  }, [storeLocation?.lat, storeLocation?.lng, customerLocation?.lat, customerLocation?.lng, driverLocation?.lat, driverLocation?.lng]);
 
   const markers = [];
 
