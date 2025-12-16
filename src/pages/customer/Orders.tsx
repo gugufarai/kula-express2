@@ -2,11 +2,15 @@ import React from 'react';
 import Header from '@/components/layout/Header';
 import OrderCard from '@/components/orders/OrderCard';
 import { useCustomerOrders } from '@/hooks/useOrders';
+import { useRealtimeOrders } from '@/hooks/useRealtimeOrders';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Package } from 'lucide-react';
 
 const OrdersPage = () => {
   const { data: orders, isLoading } = useCustomerOrders();
+  
+  // Enable real-time sync across all panels
+  useRealtimeOrders();
 
   return (
     <div className="min-h-screen bg-background">

@@ -9,6 +9,15 @@ const getMapboxToken = (): string => {
   return '';
 };
 
+// Ensure token is initialized for API calls
+const ensureToken = (): string => {
+  const token = getMapboxToken();
+  if (token && !mapboxgl.accessToken) {
+    mapboxgl.accessToken = token;
+  }
+  return token || mapboxgl.accessToken || '';
+};
+
 export const initializeMapbox = (token?: string) => {
   const finalToken = token || getMapboxToken();
   if (finalToken) {
@@ -54,10 +63,29 @@ export const getRoute = async (
   end: { lat: number; lng: number }
 ): Promise<{ route: GeoJSON.LineString; duration: number; distance: number } | null> => {
   try {
+    // Ensure token is available before making API call
+    const token = ensureToken();
+    if (!token) {
+      console.error('Mapbox token not available for route calculation');
+      return null;
+    }
+    
+    // Validate coordinates
+    if (!start.lat || !start.lng || !end.lat || !end.lng) {
+      console.error('Invalid coordinates for route calculation', { start, end });
+      return null;
+    }
+
     const response = await fetch(
-      `https://api.mapbox.com/directions/v5/mapbox/driving/${start.lng},${start.lat};${end.lng},${end.lat}?geometries=geojson&access_token=${mapboxgl.accessToken}`
+      `https://api.mapbox.com/directions/v5/mapbox/driving/${start.lng},${start.lat};${end.lng},${end.lat}?geometries=geojson&access_token=${token}`
     );
     const data = await response.json();
+    
+    if (data.code === 'InvalidInput') {
+      console.error('Mapbox invalid input:', data.message);
+      return null;
+    }
+    
     if (data.routes && data.routes.length > 0) {
       return {
         route: data.routes[0].geometry,

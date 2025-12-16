@@ -1,16 +1,19 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import DriverLayout from '@/components/layout/DriverLayout';
 import DeliveryMap from '@/components/maps/DeliveryMap';
 import { useActiveDelivery, useUpdateDeliveryStatus, useUpdateDriverLocation } from '@/hooks/useDeliveries';
 import { useUpdateOrderStatus } from '@/hooks/useOrders';
+import { useRealtimeOrders } from '@/hooks/useRealtimeOrders';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Phone, MapPin, Navigation, Package, CheckCircle } from 'lucide-react';
+import { Phone, MapPin, Navigation, Package, CheckCircle, Radio } from 'lucide-react';
 import { toast } from 'sonner';
+
+const LOCATION_UPDATE_INTERVAL = 5000; // Update every 5 seconds
 
 const ActiveDelivery = () => {
   const { id } = useParams<{ id: string }>();
@@ -20,17 +23,42 @@ const ActiveDelivery = () => {
   const updateOrderStatus = useUpdateOrderStatus();
   const updateDriverLocation = useUpdateDriverLocation();
   const { latitude, longitude } = useGeolocation(true);
+  const lastUpdateRef = useRef<number>(0);
+  
+  // Enable real-time sync across all panels
+  useRealtimeOrders();
 
-  // Update driver location (both in drivers table and deliveries table)
-  React.useEffect(() => {
-    if (latitude && longitude && delivery) {
+  // Continuous location update with interval
+  useEffect(() => {
+    if (!latitude || !longitude || !delivery) return;
+    
+    const now = Date.now();
+    
+    // Only update if enough time has passed since last update
+    if (now - lastUpdateRef.current >= LOCATION_UPDATE_INTERVAL) {
+      console.log('📍 Updating driver location:', { lat: latitude, lng: longitude });
       updateDriverLocation.mutate({ 
         lat: latitude, 
         lng: longitude, 
         deliveryId: delivery.id 
       });
+      lastUpdateRef.current = now;
     }
-  }, [latitude, longitude, delivery]);
+    
+    // Set up interval for continuous updates
+    const interval = setInterval(() => {
+      if (latitude && longitude && delivery) {
+        console.log('📍 Interval update driver location:', { lat: latitude, lng: longitude });
+        updateDriverLocation.mutate({ 
+          lat: latitude, 
+          lng: longitude, 
+          deliveryId: delivery.id 
+        });
+      }
+    }, LOCATION_UPDATE_INTERVAL);
+
+    return () => clearInterval(interval);
+  }, [latitude, longitude, delivery?.id]);
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(value);
 
@@ -91,6 +119,14 @@ const ActiveDelivery = () => {
   return (
     <DriverLayout>
       <div className="max-w-2xl mx-auto px-4 py-4">
+        {/* Real-time status indicator */}
+        <div className="flex items-center justify-end mb-2">
+          <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
+            <Radio className="w-3 h-3 mr-1 animate-pulse" />
+            Localização ao vivo
+          </Badge>
+        </div>
+        
         {/* Map */}
         <DeliveryMap storeLocation={storeLocation} customerLocation={customerLocation} driverLocation={driverLocation} storeName={store?.name} className="h-72 mb-4" />
 

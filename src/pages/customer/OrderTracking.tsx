@@ -5,6 +5,7 @@ import OrderTimeline from '@/components/orders/OrderTimeline';
 import DeliveryMap from '@/components/maps/DeliveryMap';
 import { useOrder } from '@/hooks/useOrders';
 import { useDriverTracking } from '@/hooks/useDriverTracking';
+import { useRealtimeOrders } from '@/hooks/useRealtimeOrders';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -16,6 +17,9 @@ import { ptBR } from 'date-fns/locale';
 const OrderTrackingPage = () => {
   const { id } = useParams<{ id: string }>();
   const { data: order, isLoading } = useOrder(id!);
+  
+  // Enable real-time sync across all panels
+  useRealtimeOrders();
   
   // Real-time driver tracking
   const { driverLocation, isTracking } = useDriverTracking(order?.driver_id);
